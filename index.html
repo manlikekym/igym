@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}img{max-width:100%}</style>
+</head>
+<body>
+<title>IGYM booking app</title>
+<meta name="claude:search" content="IGYM is a gym booking app demo for a gym in Lagos. Create a test account, book classes, pick a membership plan and view your profile. Black and olive-lime phone layout.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700;800&display=swap">
+<style>
+:root{--bg:#000;--fg:#fff;--lime:#bdca3b;--olive:#98a330;--ink:#111827;--mute:#4b5563;--card:#fff;--err:#ff8a75;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 Poppins,system-ui,sans-serif}
+#app{max-width:440px;margin:0 auto;min-height:100vh;padding:20px 20px 110px}
+h1{font-size:28px;margin:8px 0 16px;color:var(--lime)}h2{font-size:18px;margin:24px 0 10px}p{margin:4px 0}
+button{font:500 15px Poppins,system-ui,sans-serif;cursor:pointer}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.btn{display:block;width:100%;padding:12px;border-radius:99px;border:2px solid var(--lime);background:var(--card);color:#6f7a12;margin-top:14px}
+.btn.dark{background:#000;color:var(--lime)}
+.back{background:none;border:0;color:var(--lime);padding:6px 0}
+.brand{text-align:center;padding:14vh 0 12vh}.brand img{display:block;width:100%}
+.brand small{display:block;font-size:14px;font-weight:500;color:var(--fg);margin-top:8px}
+label{display:block;margin-top:14px;font-size:13px}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #888;background:#111;color:var(--fg);font:15px Poppins,system-ui,sans-serif}
+.err{color:var(--err);min-height:22px;margin-top:8px}
+.card{background:var(--card);color:var(--ink);border-radius:12px;padding:16px;margin-bottom:14px}
+.card .sub{color:var(--mute);font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{border:0;border-radius:99px;background:var(--lime);color:#000;padding:7px 18px;white-space:nowrap}
+.pill.on{background:#000;color:var(--lime)}
+.hero{background:var(--olive);color:#000;border-radius:12px;padding:18px}
+.zone{border-radius:12px;padding:30px;text-align:center;color:var(--ink);font-size:18px;margin-bottom:14px}
+.note{font-size:12px;color:#aaa;margin-top:12px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(410px,calc(100% - 24px));background:var(--lime);border-radius:12px;display:flex}
+nav button{flex:1;background:none;border:0;color:#454b10;padding:14px 0}
+nav button[aria-current]{color:#000;font-weight:700;text-decoration:underline}
+.photo{display:block;width:100%;height:150px;object-fit:cover;border-radius:10px;margin-bottom:10px}
+.flyer{display:block;width:100%;border-radius:10px;margin-bottom:14px}
+.slides{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:14px}
+.slides img{flex:0 0 88%;min-width:0;height:200px;object-fit:cover;border-radius:12px;scroll-snap-align:start}
+</style>
+<div id="app"></div>
+<script>
+const app=document.getElementById('app');
+let mem={users:{},me:null};
+try{mem=JSON.parse(localStorage.getItem('igym'))||mem}catch(e){}
+const save=()=>{try{localStorage.setItem('igym',JSON.stringify(mem))}catch(e){}};
+const user=()=>mem.users[mem.me];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const classes=[['HIIT Training','Prince Micheal','45 min','rope'],['Yoga','Prince Micheal','60 min','barbell'],['Strength Training','Alex Smith','50 min','bench']];
+const week=[['Monday','Aerobics and abs'],['Tuesday','Upper body'],['Wednesday','Off'],['Thursday','Lower body'],['Friday','Stretching'],['Saturday','Aerobics and abs']];
+const plans={half:['Half month','₦8,000',['Gym access']],basic:['1 month','₦15,000',['Access to gym area','Basic equipment']],premium:['Pool access','₦20,000',['Swimming pool access','Terms and conditions apply']],three:['3 months','₦39,000',['Gym access']],six:['6 months','₦76,000',['Gym access']],year:['1 year','₦140,000',['Gym access']]};
+let screen=user()?'home':'splash',pick='basic';
+const go=s=>{screen=s;render();scrollTo(0,0)};
+const brand='<div class="brand"><img src="img/logo.jpg" alt="IGYM"><small>Your premium fitness destination in Lagos</small></div>';
+const back=to=>`<button class="back" data-go="${to}">‹ Back</button>`;
+const field=(id,label,type='text',ac='off')=>`<label for="${id}">${label}</label><input id="${id}" name="${id}" type="${type}" autocomplete="${ac}" required>`;
+const classCards=()=>classes.map((c,i)=>{const on=user().booked.includes(i);return `<div class="card"><img class="photo" src="img/${c[3]}.jpg" alt=""><div class="row"><div><b>${c[0]}</b><p class="sub">${c[1]} · ${c[2]}</p></div><button class="pill ${on?'on':''}" data-book="${i}">${on?'Booked ✓':'Book'}</button></div></div>`}).join('');
+const planCards=()=>Object.entries(plans).map(([k,p])=>`<div class="card"><div class="row"><b>${p[0]}</b><b>${p[1]}</b></div>${p[2].map(x=>`<p class="sub">• ${x}</p>`).join('')}<button class="btn dark" data-plan="${k}">${user().plan===k?'Current plan ✓':'Select plan'}</button></div>`).join('');
+const views={
+splash:()=>brand+'<button class="btn dark" data-go="start">Enter</button>',
+start:()=>brand+'<button class="btn" data-go="signup">Sign Up</button><button class="btn" data-go="signin">Sign In</button>',
+signup:()=>back('start')+'<h1>Sign Up</h1><p>This is a test version, so use made-up details and a new password.</p><form id="signup" novalidate>'+field('name','Full name')+field('address','Address')+field('phone','Phone number','tel')+field('email','Email address','email')+field('pw','Password','password','new-password')+'<p class="note">8 to 20 characters with an uppercase letter, a lowercase letter and a number or symbol.</p>'+field('pw2','Confirm password','password','new-password')+'<p class="err" role="alert"></p><button class="btn">Sign Up</button></form>',
+signin:()=>back('start')+'<h1>Sign In</h1><form id="signin" novalidate>'+field('email','Email','email')+field('pw','Password','password')+'<p class="err" role="alert"></p><button class="btn">Sign In</button></form>',
+home:()=>`<div class="slides"><img src="img/pool.jpg" alt="IGYM swimming pool"><img src="img/legpress.jpg" alt="Leg press"><img src="img/rack.jpg" alt="Dumbbell rack"></div><div class="hero"><h2 style="margin:0">Welcome to IGYM</h2><p>Temitope Oyewole Close, Lagos</p><p><b>Opening hours</b><br>Mon to Sat: 6:00 AM to 9:00 PM</p></div><button class="btn" data-go="membership">Membership</button><h2>Featured classes</h2>${classCards()}`,
+classes:()=>`<h1>Time table</h1><img class="flyer" src="img/timetable.jpg" alt="IGYM time table"><div class="card">${week.map(d=>`<p class="row"><b>${d[0]}</b><span>${d[1]}</span></p>`).join('')}</div><h2>Book a class</h2>${classCards()}`,
+membership:()=>back('home')+'<h1>Choose your plan</h1><img class="flyer" src="img/prices.jpg" alt="IGYM price list"><div class="card"><p>Registration form: <b>₦2,000</b></p><p>Daily, registered: <b>₦2,000</b></p><p>Daily, not registered: <b>₦3,000</b></p></div>'+planCards(),
+pay:()=>back('membership')+`<h1>Payment</h1><div class="card"><b>${plans[pick][0]}</b><p>Plan: ${plans[pick][1]}</p>${user().plan?'':'<p>Registration fee (new members): ₦2,000</p>'}<p>Total amount: <b>₦${(+plans[pick][1].replace(/\D/g,'')+(user().plan?0:2000)).toLocaleString('en-US')}</b></p></div><p>Demo checkout. No card details are asked for and no money is charged.</p><button class="btn" data-pay>Simulate payment</button>`,
+profile:()=>{const u=user();return `<h1>Account</h1><p>Hello ${esc(u.name)}</p><div class="card">${[['Email',mem.me],['Phone',u.phone],['Address',u.address],['Plan',u.plan?plans[u.plan][0]:'None yet'],['Booked',u.booked.map(i=>classes[i][0]).join(', ')||'No classes']].map(r=>`<p><span class="sub">${r[0]}</span><br>${esc(r[1])}</p>`).join('')}</div><button class="btn" data-go="membership">Manage membership</button><button class="btn dark" data-out>Sign Out</button>`},
+explore:()=>'<h1>Explore</h1>'+[['Weight area','#f2a62a','dumbbells'],['Cardio zone','#4cc3f4'],['Swimming pool','#e070dc','pool'],['Yoga studio','#f5822f']].map(z=>`<div class="zone" style="background:${z[1]}">${z[2]?`<img class="photo" src="img/${z[2]}.jpg" alt="">`:''}${z[0]}</div>`).join('')
+};
+function render(){
+let h=views[screen]();
+if(user())h+='<nav>'+['home','classes','profile','explore'].map(s=>`<button data-go="${s}" ${screen===s?'aria-current="page"':''}>${s[0].toUpperCase()+s.slice(1)}</button>`).join('')+'</nav>';
+app.innerHTML=h}
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.go)go(d.go);
+else if(d.book){const l=user().booked,i=+d.book;l.includes(i)?l.splice(l.indexOf(i),1):l.push(i);save();render()}
+else if(d.plan){pick=d.plan;go('pay')}
+else if('pay' in d){user().plan=pick;save();go('profile')}
+else if('out' in d){mem.me=null;save();go('start')}});
+async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16)).join('')}
+app.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),err=t=>f.querySelector('.err').textContent=t;
+const email=v.email.trim().toLowerCase();
+if(Object.values(v).some(x=>!x.trim()))return err('Fill in every field.');
+if(!/^\S+@\S+\.\S+$/.test(email))return err('Enter a valid email address.');
+if(f.id==='signup'){
+if(mem.users[email])return err('That email already has an account. Go back and sign in.');
+if(v.pw.length<8||v.pw.length>20||!/[a-z]/.test(v.pw)||!/[A-Z]/.test(v.pw)||!/[^A-Za-z]/.test(v.pw))return err('Password does not meet the rules above.');
+if(v.pw!==v.pw2)return err('The passwords do not match.');
+mem.users[email]={name:v.name,phone:v.phone,address:v.address,pw:await hash(v.pw),booked:[],plan:null}}
+else if(!mem.users[email]||mem.users[email].pw!==await hash(v.pw))return err('Email or password is wrong.');
+mem.me=email;save();go('home')});
+render();
+</script>
+</body>
+</html>
